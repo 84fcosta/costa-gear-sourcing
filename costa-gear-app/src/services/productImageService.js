@@ -157,7 +157,7 @@ export async function syncProductImages(productId) {
   return syncFolderForProduct(product, productFilesRoot);
 }
 
-export async function syncAllExistingProductImages() {
+export async function syncAllExistingProductImages({ onProgress } = {}) {
   const products = await loadProducts();
   const productFilesRoot = await findFolderPath(PRODUCT_FILES_PATH);
   if (!productFilesRoot) {
@@ -172,10 +172,23 @@ export async function syncAllExistingProductImages() {
   );
 
   const results = [];
+  const errors = [];
+  const missingFolders = [];
+  let completed = 0;
   for (const product of products) {
+    onProgress?.({ completed, total: products.length, sku: product.sku_id });
     const folder = folders.get(normalize(product.sku_id));
-    if (!folder) continue;
-    results.push(await syncFolderForProduct(product, productFilesRoot, folder));
+    if (!folder) {
+      missingFolders.push(product.sku_id);
+    } else {
+      try {
+        results.push(await syncFolderForProduct(product, productFilesRoot, folder));
+      } catch (error) {
+        errors.push({ sku: product.sku_id, message: error?.message || "Image sync failed." });
+      }
+    }
+    completed += 1;
+    onProgress?.({ completed, total: products.length, sku: product.sku_id });
   }
 
   return {
@@ -183,5 +196,7 @@ export async function syncAllExistingProductImages() {
     foldersMatched: results.length,
     imagesSynced: results.reduce((sum, result) => sum + result.imageCount, 0),
     results,
+    errors,
+    missingFolders,
   };
 }

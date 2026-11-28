@@ -1,0 +1,11 @@
+const assert=require("assert"),fs=require("fs"),path=require("path"),vm=require("vm");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+const legacy=read("src/LegacyApp.js"),strip=read("src/components/ProductMediaStrip.js"),service=read("src/services/productImageService.js");
+assert.match(legacy,/data-cg-product-sync-all-host/);
+assert.match(strip,/Sync All Images/);
+assert.match(strip,/syncAllExistingProductImages\(\{ onProgress: setProgress \}\)/);
+assert.match(strip,/disabled=\{!connected \|\| Boolean\(workingId\)\}/);
+const source=service.slice(service.indexOf("export async function syncAllExistingProductImages")).replace("export async function","async function");
+const ctx={normalize:s=>s.toLowerCase(),loadProducts:async()=>[{id:1,sku_id:"A"},{id:2,sku_id:"B"},{id:3,sku_id:"C"},{id:4,sku_id:"D"}],findFolderPath:async()=>({id:"root"}),PRODUCT_FILES_PATH:[],listOneDriveChildren:async()=>[{folder:true,name:"A"},{folder:true,name:"B"},{folder:true,name:"D"}],syncFolderForProduct:async p=>{if(p.id===2)throw Error("test failure");return {imageCount:2};}};
+vm.runInNewContext(source+"\nthis.sync=syncAllExistingProductImages",ctx);
+(async()=>{const progress=[];const r=await ctx.sync({onProgress:p=>progress.push(p)});assert.equal(r.productsScanned,4);assert.equal(r.foldersMatched,2);assert.equal(r.imagesSynced,4);assert.equal(r.errors[0].sku,"B");assert.equal(r.missingFolders[0],"C");assert.equal(progress.at(-1).completed,4);console.log("Product image bulk synchronization regression test passed.");})().catch(e=>{console.error(e);process.exitCode=1;});

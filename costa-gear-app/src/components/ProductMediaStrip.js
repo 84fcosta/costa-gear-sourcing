@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, FolderOpen, RefreshCw } from "lucide-react";
-import { loadProductImageOverview, syncProductImages } from "../services/productImageService";
+import { loadProductImageOverview, syncProductImages, syncAllExistingProductImages } from "../services/productImageService";
 import { getMicrosoftOneDriveAuthState } from "../services/microsoftOneDriveAuth";
 
 const MEDIA_WIDTH = 220;
@@ -204,9 +204,9 @@ function ProductMediaControl({ row, connected, workingId, onSync }) {
   return (
     <div data-cg-product-media={row.sku_id} style={{ gridColumn: "1", gridRow: "1", display: "grid", gridTemplateColumns: "180px 32px", alignItems: "center", gap: 8, width: MEDIA_WIDTH, minWidth: 0 }}>
       <ProductImagesButton href={row.product_folder_web_url} count={imageCount} />
-      <button type="button" onClick={() => onSync(row)} disabled={!connected || syncing} title={!connected ? "Connect OneDrive in Expenses first" : `Sync files for ${row.sku_id}`}
-        style={{ width: 32, height: 30, border: "1px solid rgba(50,56,42,.11)", borderRadius: 8, background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: !connected || syncing ? "not-allowed" : "pointer", opacity: !connected || syncing ? .45 : 1, color: "#4F594D" }}>
-        <RefreshCw size={13} />
+      <button type="button" onClick={() => onSync(row)} disabled={!connected || Boolean(workingId)} title={!connected ? "Connect OneDrive in Expenses first" : `Sync files for ${row.sku_id}`}
+        style={{ width: 32, height: 30, border: "1px solid rgba(50,56,42,.11)", borderRadius: 8, background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: !connected || workingId ? "not-allowed" : "pointer", opacity: !connected || workingId ? .45 : 1, color: "#4F594D" }}>
+        <RefreshCw size={13} aria-label={syncing ? "Syncing" : undefined} />
       </button>
     </div>
   );
@@ -218,6 +218,9 @@ export default function ProductMediaStrip({ masterData = null }) {
   const [workingId, setWorkingId] = useState(null);
   const [targets, setTargets] = useState(() => new Map());
   const [headerTarget, setHeaderTarget] = useState(null);
+  const [bulkTarget, setBulkTarget] = useState(null);
+  const [progress, setProgress] = useState(null);
+  const [bulkNotice, setBulkNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -245,6 +248,7 @@ export default function ProductMediaStrip({ masterData = null }) {
       }
       setTargets(previous => sameTargets(previous, next) ? previous : next);
       setHeaderTarget(first ? ensureHeaderHost(first.list) : null);
+      setBulkTarget(document.querySelector(".cg-legacy-embedded [data-cg-product-sync-all-host]"));
     };
     const schedule = () => {
       if (timer) window.clearTimeout(timer);
@@ -276,6 +280,24 @@ export default function ProductMediaStrip({ masterData = null }) {
     }
   }
 
+  async function syncAll() {
+    if (!connected || workingId) return;
+    setWorkingId("all");
+    setProgress(null);
+    setBulkNotice("");
+    try {
+      const result = await syncAllExistingProductImages({ onProgress: setProgress });
+      const errors = result.errors || [];
+      setBulkNotice(`${result.foldersMatched} of ${result.productsScanned} products synced; ${result.imagesSynced} images. ${result.missingFolders.length ? result.missingFolders.length + " without folder. " : ""}${errors.length ? "Failed: " + errors.map(e => e.sku).join(", ") + ". Retry after checking OneDrive." : "Sync complete."}`);
+    } catch (error) {
+      setBulkNotice(error?.message || "Unable to sync product images.");
+    } finally {
+      await load();
+      setWorkingId(null);
+      setProgress(null);
+    }
+  }
+
   const portals = rows.map(row => {
     const target = targets.get(row.id);
     return target ? createPortal(
@@ -288,6 +310,14 @@ export default function ProductMediaStrip({ masterData = null }) {
   return (
     <>
       {headerTarget ? createPortal(<ProductTableHeader />, headerTarget, "product-table-header") : null}
+      {bulkTarget ? createPortal(
+        <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",maxWidth:340}}>
+          <button className="cg-expense-btn" type="button" disabled={!connected || Boolean(workingId)} onClick={syncAll} title={!connected ? "Connect OneDrive first" : "Sync every product folder, regardless of current filters"} style={{display:"inline-flex",alignItems:"center",gap:7,whiteSpace:"nowrap"}}>
+            <RefreshCw size={15}/>{workingId === "all" ? (progress ? `Syncing ${progress.completed}/${progress.total}` : "Starting sync...") : "Sync All Images"}
+          </button>
+          {workingId === "all" ? <div role="status" style={{fontSize:11,color:"#687166"}}>{progress?.sku ? `Checking ${progress.sku}` : "Connecting to OneDrive"} · Keep this page open.</div> : null}
+          {bulkNotice ? <div role="status" style={{fontSize:11,color:"#4F594D",textAlign:"right",overflowWrap:"anywhere"}}>{bulkNotice}</div> : null}
+        </div>, bulkTarget, "product-bulk-sync") : null}
       {portals}
     </>
   );

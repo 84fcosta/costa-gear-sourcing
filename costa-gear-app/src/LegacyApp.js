@@ -975,7 +975,7 @@ function Products({ products, quotes, categories = [], onAdd, onManageTaxonomy, 
   });
 
   return (
-    <Section title="Products" action={<div style={{display:"flex",gap:8,alignItems:"center"}}><Btn variant="ghost" onClick={onManageTaxonomy}>Manage Lists</Btn><Btn onClick={onAdd}>+ Add Product</Btn></div>}>
+    <Section title="Products" action={<div style={{display:"flex",gap:8,alignItems:"center"}}><div data-cg-product-sync-all-host="true" /><Btn variant="ghost" onClick={onManageTaxonomy}>Manage Lists</Btn><Btn onClick={onAdd}>+ Add Product</Btn></div>}>
       <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
         <Input placeholder="Search SKU or name…" value={filter} onChange={setFilter} />
         <Input options={categoryOptions} value={catFilter} onChange={setCatFilter} />

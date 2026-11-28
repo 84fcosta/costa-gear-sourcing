@@ -55,6 +55,7 @@ export default function ProductImagesWorkspace() {
       const result = await syncAllExistingProductImages();
       setNotice(`${result.foldersMatched} product folder${result.foldersMatched === 1 ? "" : "s"} matched · ${result.imagesSynced} image${result.imagesSynced === 1 ? "" : "s"} synced from OneDrive.`);
       await load();
+      if (result.errors?.length) setError(`Failed to sync: ${result.errors.map(e => e.sku).join(", ")}`);
     } catch (e) {
       setError(e?.message || "Unable to sync product images from OneDrive.");
     } finally {
