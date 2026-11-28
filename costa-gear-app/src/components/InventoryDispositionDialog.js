@@ -6,6 +6,7 @@ import {
   allowedAccountingTreatments,
   dispositionCost,
   dispositionTypeMeta,
+  dispositionExpenseCategory,
   DISPOSITION_TYPES,
 } from "../domain/inventoryDisposition";
 import {
@@ -21,8 +22,8 @@ const money = value => Number(value || 0).toLocaleString("en-CA", {
   maximumFractionDigits: 2,
 });
 
-function accountingEntry(treatment) {
-  if (treatment === "expense_now") return "Dr Prototype / Product Development Expense · Cr Inventory";
+function accountingEntry(treatment, dispositionType) {
+  if (treatment === "expense_now") return `Dr ${dispositionExpenseCategory(dispositionType)} Expense · Cr Inventory`;
   if (treatment === "capital_asset") return "Dr Capital Assets · Cr Inventory";
   if (treatment === "inventory_writeoff") return "Dr Inventory Write-off / Loss · Cr Inventory";
   return "Dr Supplier Recovery / Inventory Loss · Cr Inventory";
@@ -149,14 +150,14 @@ export default function InventoryDispositionDialog({ product, available, onClose
           </select><small>{reason.description}</small></label>
           <label className="wide"><span>Accounting Treatment</span><select value={form.accountingTreatment} onChange={event => setForm(current => ({ ...current, accountingTreatment: event.target.value }))}>
             {treatments.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select><small>{treatment.description}</small></label>
+          </select><small>{form.accountingTreatment === "expense_now" ? `Reclassify inventory cost to ${dispositionExpenseCategory(form.dispositionType)}.` : treatment.description}</small></label>
           {["damaged_unsellable", "returned_supplier"].includes(form.dispositionType) ? <label><span>Recovery / Supplier Credit CAD</span><CurrencyInput label="Recovery Amount CAD" min="0" value={form.recoveryAmountCad} onChange={amount=> setForm(current => ({ ...current, recoveryAmountCad: amount }))} placeholder="0.00"/><small>Leave zero if there is no recovery.</small></label> : null}
           <label className="wide"><span>Notes</span><textarea value={form.notes} onChange={event => setForm(current => ({ ...current, notes: event.target.value }))} placeholder="Why this unit is being removed, condition, intended internal use, supplier outcome, etc."/></label>
         </div>
 
         <div className="cg-disposition-accounting-preview">
           <span>Expected accounting entry</span>
-          <strong>{accountingEntry(form.accountingTreatment)}</strong>
+          <strong>{accountingEntry(form.accountingTreatment, form.dispositionType)}</strong>
           <small>The exact inventory cost is allocated automatically from the original receipt lot when you post the adjustment. No new Owner Contribution or cash movement is created.</small>
         </div>
 
@@ -179,7 +180,7 @@ export default function InventoryDispositionDialog({ product, available, onClose
         <div className="cg-disposition-message warn"><AlertTriangle size={17}/><span><strong>Permanent inventory event.</strong> Posting will reduce sellable stock immediately and create the related Accounting entry. The original receipt remains unchanged.</span></div>
         <div className="cg-disposition-accounting-preview">
           <span>Journal logic</span>
-          <strong>{accountingEntry(form.accountingTreatment)}</strong>
+          <strong>{accountingEntry(form.accountingTreatment, form.dispositionType)}</strong>
           <small>Cost is taken from the available receipt lot on a FIFO basis and frozen in this adjustment for audit history.</small>
         </div>
         <div className="cg-disposition-actions">

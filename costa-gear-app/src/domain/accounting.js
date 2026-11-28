@@ -7,7 +7,7 @@ import {
   calcExpenseDeductible,
   calcEstimatedCca,
 } from "./expenseTracking";
-import { dispositionCost, dispositionTypeMeta } from "./inventoryDisposition";
+import { dispositionCost, dispositionTypeMeta, dispositionExpenseCategory } from "./inventoryDisposition";
 import { summarizeSale } from "./salesDiscounts";
 
 export const ACCOUNTING_SCENARIO = "Baseline";
@@ -88,6 +88,7 @@ function blankMonth(month) {
     inventoryDispositionCost: 0,
     receivingDamageExpense: 0,
     prototypeExpense: 0,
+    displayExpense: 0,
     inventoryWriteoffExpense: 0,
     capitalAssets: 0,
     ownerFundedCapitalAssets: 0,
@@ -314,9 +315,10 @@ export function buildAccountingModel(data, year, now = new Date()) {
     const reason = dispositionTypeMeta(disposition.disposition_type).label;
 
     if (disposition.accounting_treatment === "expense_now") {
-      const category = "Prototype / Product Development";
+      const category = dispositionExpenseCategory(disposition.disposition_type);
       month.operatingExpenses += netCost;
-      month.prototypeExpense += netCost;
+      if (disposition.disposition_type === "display_demo") month.displayExpense += netCost;
+      else month.prototypeExpense += netCost;
       month.expensesByCategory[category] = (month.expensesByCategory[category] || 0) + netCost;
       if (netCost > 0) {
         ledger.push(ledgerEntry(
@@ -416,6 +418,7 @@ export function buildAccountingModel(data, year, now = new Date()) {
     month.inventoryDispositionCost = round2(month.inventoryDispositionCost);
     month.receivingDamageExpense = round2(month.receivingDamageExpense);
     month.prototypeExpense = round2(month.prototypeExpense);
+    month.displayExpense = round2(month.displayExpense);
     month.inventoryWriteoffExpense = round2(month.inventoryWriteoffExpense);
     month.capitalAssets = round2(month.capitalAssets);
     month.ownerFundedCapitalAssets = round2(month.ownerFundedCapitalAssets);
@@ -474,6 +477,7 @@ export function buildAccountingModel(data, year, now = new Date()) {
       inventoryDispositionCost: sum("inventoryDispositionCost"),
       receivingDamageExpense: sum("receivingDamageExpense"),
       prototypeExpense: sum("prototypeExpense"),
+      displayExpense: sum("displayExpense"),
       inventoryWriteoffExpense: sum("inventoryWriteoffExpense"),
       capitalAssets: sum("capitalAssets"),
       ownerFundedCapitalAssets: sum("ownerFundedCapitalAssets"),

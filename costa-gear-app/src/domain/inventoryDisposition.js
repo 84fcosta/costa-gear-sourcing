@@ -41,7 +41,7 @@ export const ACCOUNTING_TREATMENTS = [
   {
     value: "expense_now",
     label: "Expense Now",
-    description: "Reclassify inventory cost to Prototype / Product Development expense.",
+    description: "Reclassify inventory cost to the operating expense category matching the disposition reason.",
   },
   {
     value: "capital_asset",
@@ -59,6 +59,10 @@ export const ACCOUNTING_TREATMENTS = [
     description: "Remove inventory and recognize supplier recovery or receivable.",
   },
 ];
+
+export function dispositionExpenseCategory(dispositionType) {
+  return dispositionType === "display_demo" ? "Advertising & Marketing" : "Prototype / Product Development";
+}
 
 export function dispositionTypeMeta(value) {
   return DISPOSITION_TYPES.find(item => item.value === value) || DISPOSITION_TYPES[DISPOSITION_TYPES.length - 1];

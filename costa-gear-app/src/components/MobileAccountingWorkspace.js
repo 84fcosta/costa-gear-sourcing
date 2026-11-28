@@ -382,7 +382,7 @@ export default function MobileAccountingWorkspace({ onNavigate }) {
         <Kpi label="Inventory Value" value={money0(summary.inventoryValue)} sub={`${number(summary.availableUnits)} sellable units`} icon={Boxes}/>
         <Kpi label="Inventory Purchases" value={money0(summary.inventoryPurchases)} sub={`Posted receipts in ${year}`} icon={WalletCards}/>
         <Kpi label="COGS" value={money0(summary.cogs)} sub="Completed sales" icon={Scale}/>
-        <Kpi label="Adjustments & Damage" value={money0(Number(summary.inventoryDispositionCost || 0) + Number(summary.receivingDamageExpense || 0))} sub={`${money0(summary.prototypeExpense)} internal use`} icon={PackageMinus}/>
+        <Kpi label="Adjustments & Damage" value={money0(Number(summary.inventoryDispositionCost || 0) + Number(summary.receivingDamageExpense || 0))} sub={`${money0(summary.prototypeExpense)} internal use · ${money0(summary.displayExpense)} display/demo`} icon={PackageMinus}/>
       </div>
 
       <Callout title="Inventory stays capitalized until sold or reclassified" icon={Boxes}>
@@ -396,6 +396,7 @@ export default function MobileAccountingWorkspace({ onNavigate }) {
             <div><span>Purchases</span><strong>{money(row.inventoryPurchases)}</strong></div>
             <div><span>COGS</span><strong>{money(row.cogs)}</strong></div>
             <div><span>Internal Use</span><strong>{money(row.prototypeExpense)}</strong></div>
+            <div><span>Display / Demo</span><strong>{money(row.displayExpense)}</strong></div>
             <div><span>Damage / Write-off</span><strong>{money(row.inventoryWriteoffExpense)}</strong></div>
           </div>)}
         </div>
